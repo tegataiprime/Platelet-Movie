@@ -480,7 +480,7 @@ poe generate
 ```
 
 **Options:**
-- `--max-pages INTEGER`: Maximum number of TMDB result pages to fetch (default: 50, each page contains ~20 movies)
+- `--max-pages INTEGER`: Maximum number of TMDB result pages to fetch (default: 50, each page contains ~20 movies). Use a positive integer. Invalid limits stop generation before any files are written.
 - `--region CODE`: Netflix region code (US, GB, or IN). If not specified, generates data for all supported regions.
 
 **Output:**
