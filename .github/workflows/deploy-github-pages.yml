@@ -38,6 +38,8 @@ jobs:
           virtualenvs-in-project: true
 
       - name: Install dependencies
+        env:
+          POETRY_INSTALLER_ONLY_BINARY: ":all:"
         run: poetry install --only main
 
       - name: Generate static site data

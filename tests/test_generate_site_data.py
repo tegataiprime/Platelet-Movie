@@ -251,6 +251,24 @@ class TestGetMovieData:
             ]
         )
 
+    @pytest.mark.parametrize("region", ["US --max-pages=1", "-h", "U;S"])
+    @patch("generate_site_data.run_command")
+    def test_rejects_invalid_region_before_running_command(self, mock_run_command, region):
+        """Test that non-country-code regions cannot add CLI arguments."""
+        with pytest.raises(ValueError, match="region"):
+            get_movie_data(region=region)
+
+        mock_run_command.assert_not_called()
+
+    @pytest.mark.parametrize("max_pages", ["--help", "1 2", "0", "-1"])
+    @patch("generate_site_data.run_command")
+    def test_rejects_invalid_max_pages_before_running_command(self, mock_run_command, max_pages):
+        """Test that invalid page counts cannot add CLI arguments."""
+        with pytest.raises(ValueError, match="max_pages"):
+            get_movie_data(max_pages=max_pages)
+
+        mock_run_command.assert_not_called()
+
 
 class TestGetCommentary:
     """Tests for get_commentary function."""

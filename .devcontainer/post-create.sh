@@ -46,6 +46,7 @@ echo "Configuring Poetry..."
 poetry config virtualenvs.in-project true
 
 echo "Installing project dependencies with all extras..."
+export POETRY_INSTALLER_ONLY_BINARY=":all:"
 poetry install --all-extras
 
 echo "Installing Playwright browsers with system dependencies using poe..."

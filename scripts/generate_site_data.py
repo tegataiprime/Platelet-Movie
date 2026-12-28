@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -92,6 +93,19 @@ def get_movie_data(max_pages: int | str = 50, region: str = "US") -> dict:
         subprocess.CalledProcessError: If CLI fails
         json.JSONDecodeError: If output is not valid JSON
     """
+    if not re.fullmatch(r"[A-Za-z]{2}", region):
+        raise ValueError("region must be a two-letter code containing letters only")
+
+    max_pages_arg = str(max_pages)
+    if not re.fullmatch(r"[0-9]+", max_pages_arg):
+        raise ValueError("max_pages must be a positive integer")
+    try:
+        page_count = int(max_pages_arg)
+    except ValueError as error:
+        raise ValueError("max_pages must be a positive integer") from error
+    if page_count < 1:
+        raise ValueError("max_pages must be a positive integer")
+
     print(f"Fetching movie data from TMDB for region {region}...", file=sys.stderr)
     # Use the installed entry point instead of -m
     output = run_command(
@@ -104,7 +118,7 @@ def get_movie_data(max_pages: int | str = 50, region: str = "US") -> dict:
             "--max-minutes",
             "160",
             "--max-pages",
-            str(max_pages),
+            max_pages_arg,
             "--region",
             region,
         ]

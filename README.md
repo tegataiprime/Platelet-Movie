@@ -564,6 +564,8 @@ All code must pass SonarCloud quality gates before merging:
 - 🟡 **Medium**: Fix in same PR if possible, create issue if not
 - ⚪ **Low/Info**: Optional improvements
 
+CI and devcontainer dependency installs set Poetry's `installer.only-binary` policy to `:all:`. This prevents dependencies from being built from source during those installs; if a dependency has no compatible wheel, installation fails rather than running its source build scripts.
+
 See [.github/copilot-instructions.md](.github/copilot-instructions.md) for detailed code quality guidelines.
 
 ### Continuous Integration
