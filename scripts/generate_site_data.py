@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -11,6 +12,7 @@ from pathlib import Path
 
 DEFAULT_UMAMI_SCRIPT_URL = "https://cloud.umami.is/script.js"
 TELEMETRY_CONFIG_FILENAME = "telemetry-config.js"
+MAX_PAGES_ERROR = "max_pages must be a positive integer"
 
 
 def prepare_telemetry_config(
@@ -78,6 +80,19 @@ def run_command(cmd: list[str]) -> str:
         raise
 
 
+def _parse_max_pages(value: int | str) -> int:
+    text = str(value)
+    if not re.fullmatch(r"\d+", text, flags=re.ASCII):
+        raise ValueError(MAX_PAGES_ERROR)
+    try:
+        count = int(text)
+    except ValueError as error:
+        raise ValueError(MAX_PAGES_ERROR) from error
+    if count < 1:
+        raise ValueError(MAX_PAGES_ERROR)
+    return count
+
+
 def get_movie_data(max_pages: int | str = 50, region: str = "US") -> dict:
     """Get movie data from platelet-movie CLI.
 
@@ -89,9 +104,14 @@ def get_movie_data(max_pages: int | str = 50, region: str = "US") -> dict:
         Parsed JSON data with movies
 
     Raises:
+        ValueError: If the page count or region is invalid
         subprocess.CalledProcessError: If CLI fails
         json.JSONDecodeError: If output is not valid JSON
     """
+    if not re.fullmatch(r"[A-Za-z]{2}", region):
+        raise ValueError("region must be a two-letter code containing letters only")
+    page_count = _parse_max_pages(max_pages)
+
     print(f"Fetching movie data from TMDB for region {region}...", file=sys.stderr)
     # Use the installed entry point instead of -m
     output = run_command(
@@ -104,7 +124,7 @@ def get_movie_data(max_pages: int | str = 50, region: str = "US") -> dict:
             "--max-minutes",
             "160",
             "--max-pages",
-            str(max_pages),
+            str(page_count),
             "--region",
             region,
         ]
@@ -246,7 +266,7 @@ def handle_generation_error(error: Exception, region_code: str, is_single_region
         sys.exit(1)
 
 
-def generate_site_data(max_pages: int = 50, region: str | None = None) -> None:
+def generate_site_data(max_pages: int | str = 50, region: str | None = None) -> None:
     """Generate and save site/data-{region}.json with movie data and commentary.
 
     Args:
@@ -254,6 +274,12 @@ def generate_site_data(max_pages: int = 50, region: str | None = None) -> None:
         region: Netflix region code (e.g., US, GB, IN). If None, generates
             for all supported regions.
     """
+    try:
+        page_count = _parse_max_pages(max_pages)
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        sys.exit(1)
+
     try:
         generate_telemetry_config()
     except ValueError as error:
@@ -267,7 +293,7 @@ def generate_site_data(max_pages: int = 50, region: str | None = None) -> None:
 
     for region_code in regions_to_generate:
         try:
-            generate_region_data(max_pages, region_code)
+            generate_region_data(page_count, region_code)
         except subprocess.CalledProcessError as e:
             handle_generation_error(e, region_code, is_single_region)
         except json.JSONDecodeError as e:
@@ -285,9 +311,8 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--max-pages",
-        type=int,
         default=50,
-        help="Maximum number of pages to fetch from TMDB (default: 50)",
+        help="Maximum number of pages to fetch from TMDB (positive integer, default: 50)",
     )
     parser.add_argument(
         "--region",

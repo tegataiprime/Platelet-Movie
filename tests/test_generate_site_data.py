@@ -251,6 +251,24 @@ class TestGetMovieData:
             ]
         )
 
+    @pytest.mark.parametrize("region", ["US --max-pages=1", "-h", "U;S"])
+    @patch("generate_site_data.run_command")
+    def test_rejects_invalid_region_before_running_command(self, mock_run_command, region):
+        """Test that non-country-code regions cannot add CLI arguments."""
+        with pytest.raises(ValueError, match="region"):
+            get_movie_data(region=region)
+
+        mock_run_command.assert_not_called()
+
+    @pytest.mark.parametrize("max_pages", ["--help", "1 2", "0", "-1", "\u0661"])
+    @patch("generate_site_data.run_command")
+    def test_rejects_invalid_max_pages_before_running_command(self, mock_run_command, max_pages):
+        """Test that invalid page counts cannot add CLI arguments."""
+        with pytest.raises(ValueError, match="max_pages"):
+            get_movie_data(max_pages=max_pages)
+
+        mock_run_command.assert_not_called()
+
 
 class TestGetCommentary:
     """Tests for get_commentary function."""
@@ -515,6 +533,19 @@ class TestGenerateSiteData:
         site_data = json.loads(written_data)
 
         assert site_data["movies"] == mock_movies
+
+    @patch("generate_site_data.generate_telemetry_config")
+    @patch("generate_site_data.generate_region_data")
+    def test_invalid_page_limit_stops_before_generating_any_files(
+        self, mock_generate_region, mock_telemetry, capsys
+    ):
+        with pytest.raises(SystemExit) as exc_info:
+            generate_site_data(max_pages=0)
+
+        assert exc_info.value.code == 1
+        assert "max_pages must be a positive integer" in capsys.readouterr().err
+        mock_telemetry.assert_not_called()
+        mock_generate_region.assert_not_called()
 
     @patch("generate_site_data.generate_telemetry_config")
     @patch("sys.stderr", new_callable=StringIO)

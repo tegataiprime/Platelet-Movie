@@ -37,6 +37,8 @@ jobs:
             venv-${{ runner.os }}-
 
       - name: Install dependencies
+        env:
+          POETRY_INSTALLER_ONLY_BINARY: ":all:"
         run: poetry install --all-extras
 
       - name: Install Playwright browsers
